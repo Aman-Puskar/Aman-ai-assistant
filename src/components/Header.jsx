@@ -11,6 +11,7 @@ export default function Header({ onNewChat, canReset }) {
       <nav className="header-links">
         <a href="https://github.com/Aman-Puskar" target="_blank" rel="noreferrer">GitHub</a>
         <a href="https://leetcode.com/aman_puskar12" target="_blank" rel="noreferrer">LeetCode</a>
+        <a className="resume-link" href="/Aman_Puskar_Resume.pdf" download="Aman_Puskar_Resume.pdf">Resume</a>
         <button className="ghost" onClick={onNewChat} disabled={!canReset}>New chat</button>
       </nav>
     </header>

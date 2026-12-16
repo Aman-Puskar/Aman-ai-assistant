@@ -1,20 +1,29 @@
 import { useEffect, useState } from "react";
 
 export default function TypingIndicator() {
-  const [slow, setSlow] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
-  // Free hosting sleeps when idle, so the first reply can be slow.
   useEffect(() => {
-    const t = setTimeout(() => setSlow(true), 6000);
-    return () => clearTimeout(t);
+    const startedAt = Date.now();
+    const updateElapsed = () => {
+      setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
+    };
+    const interval = setInterval(updateElapsed, 1000);
+    return () => clearInterval(interval);
   }, []);
 
+  const elapsedLabel = elapsedSeconds < 60
+    ? `${elapsedSeconds}s`
+    : `${Math.floor(elapsedSeconds / 60)}m ${elapsedSeconds % 60}s`;
+
   return (
-    <div className="row bot">
+    <div className="row bot loading-row">
       <div className="avatar">AP</div>
       <div className="content">
-        <span className="dots"><i /><i /><i /></span>
-        {slow && <p className="hint">The server is waking up. The first reply can take up to a minute.</p>}
+        <div className="loader-line" role="status" aria-label={`Loading, ${elapsedLabel}`}>
+          <span className="dots"><i /><i /><i /></span>
+          <span className="loader-time" aria-hidden="true">{elapsedLabel}</span>
+        </div>
       </div>
     </div>
   );

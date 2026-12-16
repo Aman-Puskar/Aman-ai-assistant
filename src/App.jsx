@@ -26,6 +26,43 @@ function getAnswer(payload) {
   return "";
 }
 
+function getFollowUpQuestions(question) {
+  const q = question.toLowerCase();
+  if (/\b(intern|internship|r systems|ocr)\b/.test(q)) {
+    return [
+      "What technologies did Aman use during his internship?",
+      "How did he improve the document search process?",
+      "What was his role in building the RAG system?",
+    ];
+  }
+  if (/\b(project|rag|resume intelligence|text-to-sql|government polic|ai talk)\b/.test(q)) {
+    return [
+      "How does the Resume Intelligence System combine RAG and Text-to-SQL?",
+      "What other AI projects has Aman built?",
+      "Which project uses hybrid search?",
+    ];
+  }
+  if (/\b(skill|technology|tech stack|language|tool)\b/.test(q)) {
+    return [
+      "Which AI and GenAI tools has Aman worked with?",
+      "What full-stack technologies does he know?",
+      "How has he applied these skills in his projects?",
+    ];
+  }
+  if (/\b(educat|school|academic|degree|college|niet)\b/.test(q)) {
+    return [
+      "What is Aman studying at NIET?",
+      "What academic achievements has he earned?",
+      "How does his education connect to his AI work?",
+    ];
+  }
+  return [
+    "What projects has Aman built?",
+    "What did he do during his internship?",
+    "Which AI and full-stack skills does he have?",
+  ];
+}
+
 export default function App() {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -39,13 +76,16 @@ export default function App() {
     if (el) el.scrollTop = el.scrollHeight;
   };
 
-  async function send(question) {
+  async function send(question, replaceMessageId = null) {
     const q = question.trim();
     if (!q || busy) return;
-    setMessages((m) => [...m, { id: Date.now(), role: "user", text: q }]);
+    if (replaceMessageId === null) {
+      setMessages((m) => [...m, { id: Date.now(), role: "user", text: q }]);
+    }
     setLoading(true);
     setTimeout(scrollDown, 0);
 
+    const startedAt = Date.now();
     let reply;
     try {
       const res = await fetch(`${API_URL}/response?query=${encodeURIComponent(q)}`);
@@ -74,7 +114,18 @@ export default function App() {
     }
     setLoading(false);
     setTyping(true);
-    setMessages((m) => [...m, { id: Date.now() + 1, role: "assistant", text: reply, animate: true }]);
+    const responseMessage = {
+      id: replaceMessageId ?? Date.now() + 1,
+      role: "assistant",
+      text: reply,
+      question: q,
+      durationSeconds: Math.ceil((Date.now() - startedAt) / 1000),
+      animate: true,
+      suggestions: getFollowUpQuestions(q),
+    };
+    setMessages((m) => replaceMessageId === null
+      ? [...m, responseMessage]
+      : m.map((message) => message.id === replaceMessageId ? responseMessage : message));
   }
 
   function reset() {
@@ -105,6 +156,13 @@ export default function App() {
               role={m.role}
               text={m.text}
               animate={m.animate}
+              question={m.question}
+              durationSeconds={m.durationSeconds}
+              suggestions={m.suggestions}
+              suggestionsDisabled={busy}
+              onPick={send}
+              onRegenerate={(question) => send(question, m.id)}
+              actionsDisabled={busy}
               onTick={scrollDown}
               onDone={() => setTyping(false)}
             />
